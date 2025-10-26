@@ -3,8 +3,8 @@ is_ipynb = 'ipykernel' in sys.modules
 is_win = sys.platform == 'win32' or sys.platform == 'cygwin'
 is_linux = sys.platform == 'linux'
 is_mac = sys.platform == 'darwin'
-path_base = 'a:\\KyData' if is_win else '../KyData' if is_linux else '/Volumes/SD/kyData'
-out_base = 'a:\\KyOut' if is_win else './output'
+path_base = 'C:\\Users\\Administrator\\Desktop\\code\\新建文件夹\\GPE' 
+out_base = 'C:\\Users\\Administrator\\Desktop\\code\\新建文件夹\\GPE' 
 path_traj = os.path.join(path_base, 'TrajData')
 path_img = os.path.join(path_base, 'img')
 path_map = os.path.join(path_base, 'map')

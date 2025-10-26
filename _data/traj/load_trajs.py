@@ -17,10 +17,11 @@ def sample(name: str or list or np.ndarray, num):
         return choice_co(Ts, num, num > le)
     else:
         return choice(Ts, num, num > le)
-traj_data_path = {'T-drive': os.path.join(path_traj, 'T-drive/taxi_log_2008_by_id'), 'GeoLife': os.path.join(path_traj, 'GeoLife'), 'Porto': os.path.join(path_traj, 'Porto/train.csv'), 'Roma': os.path.join(path_traj, 'Roma.txt'), 'AIS': os.path.join(path_traj, 'AIS'),}
+traj_data_path = {'T-drive': os.path.join(path_traj, 'T-drive/taxi_log_2008_by_id'), 'GeoLife': os.path.join(path_traj, 'GeoLife'), 'Porto': os.path.join(path_traj, 'Porto/train.csv'), 'Roma': os.path.join(path_traj, 'Roma.txt'), 'AIS': os.path.join(path_traj, 'AIS'),'NewTraj': os.path.join(path_traj, 'NYC_trajectory.csv')}
 ts_data_name = list(traj_data_path.keys())
-traj_mean_len = {'T-drive': 203, 'GeoLife': 1357, 'Porto': 50, 'Roma': 212,  'AIS': 45}
-filter_len = 10
+traj_mean_len = {'T-drive': 203, 'GeoLife': 1357, 'Porto': 50, 'Roma': 212,  'AIS': 45,'NewTraj': 100}
+traj_mean_len['NewTraj'] = 18
+filter_len = 3
 
 def load_Tdrive(name='T-drive', time_span='30m', filter_len=filter_len):
     assert name in traj_data_path
@@ -121,6 +122,62 @@ def load_Roma(name='Roma', time_duration='1m', filter_len=filter_len):
             trajs.append(np.array(T[t]))
     return np.array(trajs, dtype=object)
 
+def load_NewTraj(name='NewTraj', time_span='1440m', filter_len=filter_len):
+    """
+    加载新CSV格式轨迹数据集（修改为列表存储，避免生成器）
+    格式：userId,latitude,longitude,utcTimestamp
+    """
+    # 先验证数据集名称并获取路径（关键：确保data_path先定义）
+
+    assert name in traj_data_path
+    data_path = traj_data_path[name]
+    time_span = tim2sec(time_span)  # 转换时间间隔为秒
+    
+    user_trajs = dict()  # key: userId, value: list of [lat, lon, tim]
+    user_last_time = dict()  # 记录用户最后一个点的时间
+    trajs = []  # 存储所有符合条件的轨迹
+    
+    # 正确的循环：此时data_path已定义，且用1跳过表头
+    for line in read_lines_iter(data_path, 1):  # 1 表示跳过表头行
+        parts = line.strip().split(',')
+        if len(parts) != 4:
+            continue  # 跳过格式错误的行
+        uid, lat, lon, tim_str = parts
+        try:
+            lat = float(lat)
+            lon = float(lon)
+        except ValueError:
+            continue  # 跳过经纬度格式错误的行
+        
+        # 转换UTC时间为秒（确保tim2sec支持该格式）
+        try:
+            tim = tim2sec(tim_str)
+        except:
+            continue  # 跳过时间格式错误的行
+        
+        if uid not in user_trajs:
+            user_trajs[uid] = []
+            user_last_time[uid] = tim
+        
+        # 检查时间间隔，超过阈值则分割轨迹
+        if tim - user_last_time[uid] > time_span:
+            # 若当前轨迹点数量足够，保存到列表
+            if len(user_trajs[uid]) > filter_len:
+                trajs.append(np.array(user_trajs[uid]))
+            user_trajs[uid] = []
+        
+        # 添加当前点到轨迹
+        user_trajs[uid].append([lat, lon, tim])
+        user_last_time[uid] = tim
+    
+    # 处理剩余轨迹
+    for uid in user_trajs:
+        if len(user_trajs[uid]) > filter_len:
+            trajs.append(np.array(user_trajs[uid]))
+    
+    # 返回数组形式（与其他数据集格式一致）
+    return np.array(trajs, dtype=object)
+
 
 def load_Porto(name='Porto', filter_len=filter_len):
     assert name in traj_data_path
@@ -140,13 +197,13 @@ def load_Porto(name='Porto', filter_len=filter_len):
             trajs.append(np.array(T))
     return np.array(trajs, dtype=object)
 
-_load_funs = {'T-drive': load_Tdrive, 'GeoLife': load_GeoLife, 'Porto': load_Porto, 'Roma': load_Roma,'AIS':load_AIS}
+_load_funs = {'T-drive': load_Tdrive, 'GeoLife': load_GeoLife, 'Porto': load_Porto, 'Roma': load_Roma,'AIS':load_AIS,'NewTraj': load_NewTraj}
 
 def load(data):
     redir = os.path.join(out_base, 'TrajData')
     assert data in _load_funs
     fun = _load_funs[data]
-    cache_name = f'load({'_'.join([str(x) for x in fun.__defaults__])})'
+    cache_name = f'load({"_".join([str(x) for x in fun.__defaults__])})'
     data = mcache(cache_name, redir=redir)
     if data is not None:
         return data
@@ -157,7 +214,7 @@ def load(data):
 def info_len(data):
     assert data in _load_funs
     fun = _load_funs[data]
-    cache_name = f'infoLen({'_'.join([str(x) for x in fun.__defaults__])})'
+    cache_name = f'infoLen({"_".join([str(x) for x in fun.__defaults__])})'
     res = mcache(cache_name, ftype='json')
     if res is not None:
         return res
@@ -174,7 +231,7 @@ def info_len_table():
         info = info_len(data)
         infoS.append([data, info['num'], info['len_max'], info['len_min'], info['len_avg']])
     print_table(infoS[1:], infoS[0])
-traj_bbox = {'T-drive': [[39.8, 40.05], [116.25, 116.5]], 'GeoLife': [[39.8, 40.05], [116.25, 116.5]],  'Porto': [[-8.69043114799999, -8.51008941766], [41.086125252, 41.255937432]], 'Roma': [[41.79027231408, 41.962425621120005], [12.251662229770494, 12.588559427058325]],  'AIS': [[18.296277252, 49.292036766], [-156.490691348, -65.30201888300002]]}
+traj_bbox = {'T-drive': [[39.8, 40.05], [116.25, 116.5]], 'GeoLife': [[39.8, 40.05], [116.25, 116.5]],  'Porto': [[-8.69043114799999, -8.51008941766], [41.086125252, 41.255937432]], 'Roma': [[41.79027231408, 41.962425621120005], [12.251662229770494, 12.588559427058325]],  'AIS': [[18.296277252, 49.292036766], [-156.490691348, -65.30201888300002]],'NewTraj': [[40.6, 40.8], [-74.1, -73.7]]}
 
 @mcache(name='loadB', redir=os.path.join(out_base, 'TrajData'))
 def load_ts_box(data):

@@ -30,11 +30,14 @@ class BaseTrajDataset(torch.utils.data.Dataset):
     def __init__(self, dataset, ts, train=True, do_noise=False):
         super().__init__()
         self.ts = ts
-        if len(self.ts) < 5:
+        # 新增：检查ts是否为空
+        if not self.ts:
+            raise ValueError(f"未加载到任何轨迹数据，请检查数据集 {dataset}")
+        # 修复：只有当长度小于5且不为空时才取第一个元素（避免空列表）
+        if len(self.ts) < 5 and len(self.ts) > 0:
             self.ts = self.ts[0]
         self.h = min(traj_mean_len[dataset], ts_max_len)
-        self.dim = len(self.ts[0][0])
-        self.len_mask = [torch.Tensor(np.array([1] * i + [0] * (ts_max_len - i))) for i in range(ts_max_len)]
+        self.dim = len(self.ts[0][0])  # 现在self.ts不为空，可安全访问
         self.train = train
         self.do_noise = do_noise
 

@@ -11,8 +11,8 @@ ts_max_len = 200
 ts_min_len = 20
 nTest = 5000
 nTrain = 'all'
-datasets = ['T-drive', 'Porto', 'Roma', 'AIS', 'GeoLife']
-
+#datasets = ['T-drive', 'Porto', 'Roma', 'AIS', 'GeoLife']
+datasets = ['NewTraj']
 @mcache()
 def loadss(data, len_max, len_min):
     TS = load_ts_box(data)[0]
@@ -30,7 +30,7 @@ def loadt2(data: str, ntrain: int, ntest: int):
 
 def load_traj(data, ntest=nTest):
     return loadt2(data, nTrain, ntest)
-traj_mean_len = {'T-drive': 136, 'Porto': 53, 'Roma': 183, 'AIS': 39,  'GeoLife': 185, }
+traj_mean_len = {'T-drive': 136, 'Porto': 53, 'Roma': 183, 'AIS': 39,  'GeoLife': 185, 'NewTraj': 100}
 
 def migrate_space(city_old, city_new, ts):
     """only cross city

@@ -68,7 +68,7 @@ class GridEbd(torch.nn.Module):
 
     def __init__(self, dim, city, nxy=None, dxy=None, city_suffix='', **kw):
         super(GridEbd, self).__init__()
-        self._path = os.path.join(cache_dir(), f'GridE_{city}{city_suffix}_{dim}_{(f'{nxy[0]}_{nxy[1]}' if nxy is not None else f'{dxy[0]}_{dxy[1]}')}')
+        self._path = os.path.join(cache_dir(), f'GridE_{city}{city_suffix}_{dim}_{(f"{nxy[0]}_{nxy[1]}" if nxy is not None else f"{dxy[0]}_{dxy[1]}")}')
         self.dim = dim
         self._space: GridSpace = GridSpace(traj_bbox[city], nxy, dxy)
         self.ebd = torch.nn.Embedding(self._space.num_grids + 1, dim, padding_idx=self._space.num_grids)
@@ -107,7 +107,7 @@ class GxyEbd(torch.nn.Module):
 
     def __init__(self, dim, city, nxy=None, dxy=None, city_suffix='', **kw):
         super(GxyEbd, self).__init__()
-        self._path = os.path.join(cache_dir(), f'GxyE_{city}{city_suffix}_{dim}_{(f'{nxy[0]}_{nxy[1]}' if nxy is not None else f'{dxy[0]}_{dxy[1]}')}')
+        self._path = os.path.join(cache_dir(), f'GxyE_{city}{city_suffix}_{dim}_{(f"{nxy[0]}_{nxy[1]}" if nxy is not None else f"{dxy[0]}_{dxy[1]}")}')
         self.dim = dim
         _space: GridSpace = GridSpace(traj_bbox[city], nxy, dxy)
         self.bbox = _space.bbox

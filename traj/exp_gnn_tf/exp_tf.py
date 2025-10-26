@@ -11,7 +11,7 @@ from traj.GPE.loaddata import dxy, datasets, rank_split_data
 import traj.GPE.loaddata as ldd
 print = GroupLogS(log_dir(), cls=LogToTxt) 
 print.set('GPE.tf')
-fun_base = ['Grid', 'SINW', 'XY', 'XYVV', 'XYDD', 'XYRLG', 'XYG', 'XYSARD', 'Gxy']
+#fun_base = ['Grid', 'SINW', 'XY', 'XYVV', 'XYDD', 'XYRLG', 'XYG', 'XYSARD', 'Gxy']
 fun_gpe = ['GPE_1e-06'] 
 dimD=128 
 metrics = {'MeanRank': migrate_rank, 'MRR':migrate_mrr,'MeanPrec': migrate_prec, 'knnSelf10': lambda x1, x2, x3,dim, x4, x5: migrate_knn_self(x1, x2, x3,dim, x4, x5, 10),} 
@@ -27,7 +27,7 @@ def init_cpu():
         bbox = traj_bbox[city]
         print('city:', city, ' bbox:', bbox, ' range:', fbox(bbox))
 
-def init_gpu(dim,funs=fun_gpe + fun_base,citys=datasets,ini_metrics=['MRR']):
+def init_gpu(dim,funs=fun_gpe,citys=datasets,ini_metrics=['MRR']):
     for city in citys:
         for d in [dim, dim//2]:
             g = GridEbd(d, city, dxy=dxy(city))
@@ -53,10 +53,10 @@ def init_gpu(dim,funs=fun_gpe + fun_base,citys=datasets,ini_metrics=['MRR']):
                     val = evafun(fun, city, city2, dim,ldd.nTrain, ldd.nTest)
 
 def replace_fun_name(name):
-    d = {'SINW': 'TriW', 'Gxy': 'GXGY','GPE_1e-06':'GPE'}
+    d = {'GPE_1e-06':'GPE'}
     return d[name] if name in d else name
 
-def runtb_local(dim,fun_sim_all=fun_base + fun_gpe, datasets=datasets, dorank=False, latex12=True):
+def runtb_local(dim,fun_sim_all=fun_gpe, datasets=datasets, dorank=False, latex12=True):
     print(f'runtb_rank_knn_cs d{dim} on nTrain', ldd.nTrain, 'nTest', ldd.nTest)
     nTs = ['all']
     data = np.zeros((len(metrics), len(nTs), len(datasets), len(fun_sim_all)))
@@ -74,8 +74,8 @@ def runtb_local(dim,fun_sim_all=fun_base + fun_gpe, datasets=datasets, dorank=Fa
     for mi in range(len(rw)):
         pttb_value_rank(data[mi, 0, :, :].T, row_names=funnames, col_names=dim_cols[2], col_rw=[rw[mi] for _ in datasets], title=f'{dim_cols[0][mi]}, funs v.s. data', round_len=3, sum_rank=False, tb_span=tb_span, dosum=True, dorank=dorank, latex12=latex12)
     return data
-
-def runtb_global(dim,fun_sim_all=fun_base + fun_gpe, from_datas=datasets, dorank=False, latex12=True, metric='MeanRank'):
+"""
+def runtb_global(dim,fun_sim_all=fun_gpe, from_datas=datasets, dorank=False, latex12=True, metric='MeanRank'):
     print('runtb_cross on nTrain', metric, ldd.nTrain, 'nTest', ldd.nTest)
     data = np.zeros((len(from_datas), len(datasets), len(fun_sim_all)))
     evfun = metrics[metric]
@@ -92,10 +92,10 @@ def runtb_global(dim,fun_sim_all=fun_base + fun_gpe, from_datas=datasets, dorank
         col_names = [x for d2, x in enumerate(datasets) if d1 != d2]
         pttb_value_rank(dat, row_names=funnames, col_names=col_names, col_rw=metri_rw[metric], title=f'cross from {from_data} on {metric}', round_len=3, tb_span=tb_span, dorank=dorank, sum_rank=False, latex12=latex12)
     return data
-
+"""
 
 if __name__ == '__main__':
     init_cpu()
     init_gpu(dimD,ini_metrics=metrics)
     runtb_local(dimD)
-    runtb_global(dimD,metric='MRR')
+    #runtb_global(dimD,metric='MRR')
